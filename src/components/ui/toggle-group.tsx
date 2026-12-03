@@ -3,10 +3,11 @@
 import * as React from "react";
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import { type VariantProps } from "class-variance-authority";
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { toggleVariants } from "@/components/ui/toggle";
+import { tabsListVariants } from "@/components/ui/tabs";
+import { Toggle, toggleVariants } from "@/components/ui/toggle";
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
@@ -16,15 +17,31 @@ const ToggleGroupContext = React.createContext<
 >({
   size: "default",
   variant: "default",
-  spacing: 2,
+  spacing: 0,
   orientation: "horizontal",
 });
 
+// Inside the track: 3px of grey around each item, as in a TabsList (h-8 at the default size,
+// h-7 in a toolbar).
+const toggleGroupItemVariants = cva("min-w-0 shrink-0 focus:z-10 focus-visible:z-10", {
+  variants: {
+    size: {
+      default: "h-6.5 px-2",
+      sm: "h-5.5 rounded-[min(var(--radius-md),8px)] px-2",
+      lg: "h-7.5 px-2.5",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+});
+
+// The group is the track of a TabsList, and its pressed item the chosen tab.
 function ToggleGroup({
   className,
   variant,
   size,
-  spacing = 2,
+  spacing = 0,
   orientation = "horizontal",
   children,
   ...props
@@ -42,10 +59,8 @@ function ToggleGroup({
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
-        // The track of a TabsList. The items sit edge to edge in it, whatever the spacing.
-        variant === "segmented" &&
-          "gap-0 bg-muted p-[3px] text-muted-foreground data-[size=sm]:rounded-lg",
+        tabsListVariants(),
+        "group/toggle-group flex w-fit flex-row gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch",
         className,
       )}
       {...props}
@@ -65,29 +80,26 @@ function ToggleGroupItem({
   ...props
 }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext);
-  const itemVariant = context.variant || variant;
+  const itemSize = context.size || size;
 
   return (
-    <TogglePrimitive
+    <Toggle
       data-slot="toggle-group-item"
-      data-variant={itemVariant}
-      data-size={context.size || size}
+      data-variant={context.variant || variant}
+      data-size={itemSize}
       data-spacing={context.spacing}
-      className={cn(
-        "shrink-0 focus:z-10 focus-visible:z-10",
-        // Joined items when spacing is 0; segmented items are pills in a track instead.
-        itemVariant !== "segmented" &&
-          "group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
-        toggleVariants({
-          variant: itemVariant,
-          size: context.size || size,
-        }),
-        className,
-      )}
+      variant={context.variant || variant}
+      size={itemSize}
+      className={(state) =>
+        cn(
+          toggleGroupItemVariants({ size: itemSize }),
+          typeof className === "function" ? className(state) : className,
+        )
+      }
       {...props}
     >
       {children}
-    </TogglePrimitive>
+    </Toggle>
   );
 }
 
