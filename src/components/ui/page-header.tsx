@@ -101,9 +101,10 @@ function PageHeader({
         {actions != null ? (
           <div
             data-slot="page-header-actions"
-            // An action that renders nothing (no permission here) leaves no gap under the title.
+            // An action that renders nothing (no permission here), or only elements marked
+            // `hidden`, leaves no gap under the title.
             className={cn(
-              "flex min-w-0 flex-wrap items-center gap-2 empty:hidden",
+              "flex min-w-0 flex-wrap items-center gap-2 empty:hidden [&:not(:has(>:not([hidden])))]:hidden",
               classNames?.actions,
             )}
           >
