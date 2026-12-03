@@ -60,7 +60,7 @@ function ToggleGroup({
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
         tabsListVariants(),
-        "group/toggle-group flex w-fit flex-row gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group flex w-fit flex-row gap-[--spacing(var(--gap))] group-data-horizontal/tabs:h-auto data-vertical:flex-col data-vertical:items-stretch",
         className,
       )}
       {...props}

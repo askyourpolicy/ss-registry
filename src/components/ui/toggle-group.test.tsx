@@ -25,6 +25,9 @@ describe("ToggleGroup", () => {
 
     const group = screen.getByRole("group", { name: "Edit mode" });
     expect(group).toHaveClass("bg-muted", "p-[3px]", "rounded-lg");
+    // Inside a horizontal Tabs panel the track keeps its own size, not the tab bar's h-8.
+    expect(group).toHaveClass("group-data-horizontal/tabs:h-auto");
+    expect(group).not.toHaveClass("group-data-horizontal/tabs:h-8");
 
     const formatted = screen.getByRole("button", { name: "Formatted" });
     expect(formatted).toHaveClass("bg-background", "text-foreground", "shadow-sm", "h-5.5");
