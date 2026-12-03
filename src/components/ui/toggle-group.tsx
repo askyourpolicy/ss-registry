@@ -80,15 +80,16 @@ function ToggleGroupItem({
   ...props
 }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext);
+  const itemVariant = context.variant || variant;
   const itemSize = context.size || size;
 
   return (
     <Toggle
       data-slot="toggle-group-item"
-      data-variant={context.variant || variant}
+      data-variant={itemVariant}
       data-size={itemSize}
       data-spacing={context.spacing}
-      variant={context.variant || variant}
+      variant={itemVariant}
       size={itemSize}
       className={(state) =>
         cn(
