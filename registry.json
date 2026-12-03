@@ -1022,8 +1022,11 @@
       "name": "toggle",
       "type": "registry:ui",
       "title": "Toggle",
-      "description": "Stitch toggle primitive.",
-      "registryDependencies": ["askyourpolicy/ss-registry/stitch-base"],
+      "description": "Stitch toggle primitive, with the look of a tab.",
+      "registryDependencies": [
+        "askyourpolicy/ss-registry/stitch-base",
+        "askyourpolicy/ss-registry/tabs"
+      ],
       "files": [
         {
           "path": "src/components/ui/toggle.tsx",
@@ -1035,9 +1038,10 @@
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "Toggle Group",
-      "description": "Stitch toggle group primitive.",
+      "description": "Stitch toggle group primitive, with the look of a tabs list.",
       "registryDependencies": [
         "askyourpolicy/ss-registry/stitch-base",
+        "askyourpolicy/ss-registry/tabs",
         "askyourpolicy/ss-registry/toggle"
       ],
       "files": [
