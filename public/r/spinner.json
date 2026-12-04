@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "src/components/ui/spinner.tsx",
-      "content": "import { cn } from \"@/lib/utils\";\nimport { SpinnerGapIcon as Loader2Icon } from \"@phosphor-icons/react\";\n\nfunction Spinner({ className, ...props }: React.ComponentProps<\"svg\">) {\n  return (\n    <Loader2Icon\n      data-slot=\"spinner\"\n      role=\"status\"\n      aria-label=\"Loading\"\n      className={cn(\"size-4 animate-spin\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Spinner };\n",
+      "content": "import { cn } from \"@/lib/utils\";\nimport { SpinnerGapIcon as Loader2Icon } from \"@phosphor-icons/react\";\n\nfunction Spinner({ className, ...props }: React.ComponentProps<\"svg\">) {\n  const decorative = props[\"aria-hidden\"] === true || props[\"aria-hidden\"] === \"true\";\n\n  return (\n    <Loader2Icon\n      data-slot=\"spinner\"\n      role={decorative ? undefined : \"status\"}\n      aria-label={decorative ? undefined : \"Loading\"}\n      className={cn(\"size-4 animate-spin motion-reduce:animate-none\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Spinner };\n",
       "type": "registry:ui"
     }
   ],
