@@ -14,9 +14,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import type { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 type ConfirmDialogVariant = "default" | "destructive";
+
+type ConfirmDialogSecondaryAction = {
+  disabled?: boolean;
+  label: React.ReactNode;
+  onClick: () => Promise<void> | void;
+  pendingLabel?: React.ReactNode;
+  variant?: React.ComponentProps<typeof Button>["variant"];
+};
 
 type ConfirmDialogProps = {
   cancelLabel?: React.ReactNode;
@@ -32,6 +41,7 @@ type ConfirmDialogProps = {
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
   pendingLabel?: React.ReactNode;
+  secondaryAction?: ConfirmDialogSecondaryAction;
   title: React.ReactNode;
   trigger?: React.ReactElement;
   variant?: ConfirmDialogVariant;
@@ -63,16 +73,20 @@ function ConfirmDialog({
   onOpenChange,
   open,
   pendingLabel = "Confirming…",
+  secondaryAction,
   title,
   trigger,
   variant = "default",
 }: ConfirmDialogProps) {
   const isControlled = open !== undefined;
   const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
-  const [pending, setPending] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<"confirm" | "secondary" | null>(null);
   const [error, setError] = React.useState<React.ReactNode | null>(null);
   const pendingRef = React.useRef(false);
   const resolvedOpen = open ?? internalOpen;
+  const pending = pendingAction !== null;
+  const confirmPending = pendingAction === "confirm";
+  const secondaryPending = pendingAction === "secondary";
 
   React.useEffect(() => {
     if (!resolvedOpen) {
@@ -104,24 +118,36 @@ function ConfirmDialog({
     updateOpen(nextOpen);
   }
 
-  async function handleConfirm() {
+  async function runAction(action: "confirm" | "secondary", handler: () => Promise<void> | void) {
     if (pendingRef.current) {
       return;
     }
 
     pendingRef.current = true;
     setError(null);
-    setPending(true);
+    setPendingAction(action);
 
     try {
-      await onConfirm();
+      await handler();
       updateOpen(false);
-    } catch (confirmError) {
-      setError(errorMessage(confirmError));
+    } catch (actionError) {
+      setError(errorMessage(actionError));
     } finally {
       pendingRef.current = false;
-      setPending(false);
+      setPendingAction(null);
     }
+  }
+
+  function handleConfirm() {
+    void runAction("confirm", onConfirm);
+  }
+
+  function handleSecondary() {
+    if (!secondaryAction) {
+      return;
+    }
+
+    void runAction("secondary", secondaryAction.onClick);
   }
 
   return (
@@ -158,14 +184,32 @@ function ConfirmDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+          {secondaryAction ? (
+            <AlertDialogAction
+              aria-busy={secondaryPending || undefined}
+              disabled={pending || secondaryAction.disabled}
+              onClick={handleSecondary}
+              type="button"
+              variant={secondaryAction.variant ?? "secondary"}
+            >
+              {secondaryPending ? (
+                <>
+                  <Spinner aria-hidden="true" />
+                  {secondaryAction.pendingLabel ?? pendingLabel}
+                </>
+              ) : (
+                secondaryAction.label
+              )}
+            </AlertDialogAction>
+          ) : null}
           <AlertDialogAction
-            aria-busy={pending || undefined}
+            aria-busy={confirmPending || undefined}
             disabled={pending || confirmDisabled}
             onClick={handleConfirm}
             type="button"
             variant={variant}
           >
-            {pending ? (
+            {confirmPending ? (
               <>
                 <Spinner aria-hidden="true" />
                 {pendingLabel}
@@ -184,5 +228,6 @@ export {
   ConfirmDialog,
   getDefaultErrorMessage,
   type ConfirmDialogProps,
+  type ConfirmDialogSecondaryAction,
   type ConfirmDialogVariant,
 };
