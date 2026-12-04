@@ -19,7 +19,7 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => {
         info: <InfoIcon className="size-5" />,
         warning: <TriangleAlertIcon className="size-5" />,
         error: <OctagonXIcon className="size-5" />,
-        loading: <Loader2Icon className="size-5 animate-spin" />,
+        loading: <Loader2Icon className="size-5 animate-spin motion-reduce:animate-none" />,
       }}
       style={
         {

@@ -678,7 +678,8 @@
         "askyourpolicy/ss-registry/stitch-base",
         "askyourpolicy/ss-registry/alert",
         "askyourpolicy/ss-registry/empty",
-        "askyourpolicy/ss-registry/skeleton"
+        "askyourpolicy/ss-registry/skeleton",
+        "askyourpolicy/ss-registry/spinner"
       ],
       "files": [
         {
