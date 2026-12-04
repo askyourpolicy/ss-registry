@@ -135,13 +135,14 @@ function BlockLoading({
   ...props
 }: BlockLoadingProps) {
   const visible = useDelayedVisible(delayMs);
+  const minHeight = rows <= 2 ? "min-h-24" : rows === 3 ? "min-h-32" : "min-h-36";
 
   return (
     <div
       aria-busy="true"
       aria-label={label}
       aria-live="polite"
-      className={cn("min-h-36 w-full", className)}
+      className={cn(minHeight, "w-full", className)}
       data-slot="block-loading"
       data-visible={visible ? "true" : "false"}
       role="status"
