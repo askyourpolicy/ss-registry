@@ -44,6 +44,44 @@ function useDelayedVisible(delayMs = DEFAULT_LOADING_DELAY_MS): boolean {
   return visible;
 }
 
+function SkeletonRows({
+  badgeWidth = "w-16",
+  className,
+  rowClassName = "py-3.5",
+  rows,
+  textGap = "gap-2",
+}: {
+  badgeWidth?: string;
+  className?: string;
+  rowClassName?: string;
+  rows: number;
+  textGap?: string;
+}) {
+  return (
+    <div aria-hidden="true" className={cn("divide-y divide-border-subtle", className)}>
+      {Array.from({ length: rows }, (_, index) => (
+        <div className={cn("flex items-center justify-between gap-4", rowClassName)} key={index}>
+          <div className={cn("flex min-w-0 flex-1 flex-col", textGap)}>
+            <Skeleton
+              className={cn(
+                "h-4 max-w-full",
+                ROW_PRIMARY_WIDTHS[index % ROW_PRIMARY_WIDTHS.length],
+              )}
+            />
+            <Skeleton
+              className={cn(
+                "h-3 max-w-full",
+                ROW_SECONDARY_WIDTHS[index % ROW_SECONDARY_WIDTHS.length],
+              )}
+            />
+          </div>
+          <Skeleton className={cn("h-5 shrink-0 rounded-full", badgeWidth)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type PageLoadingProps = ComponentProps<"div"> & {
   /** Reveal delay in milliseconds before rendering the skeleton (default 150 ms). */
   delayMs?: number;
@@ -84,30 +122,10 @@ function PageLoading({
             <Skeleton className="h-7 w-56 max-w-full" />
             <Skeleton className="h-4 w-full max-w-md" />
           </div>
-          <div
-            aria-hidden="true"
-            className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-card px-4 py-1"
-          >
-            {Array.from({ length: rows }, (_, index) => (
-              <div className="flex items-center justify-between gap-4 py-3.5" key={index}>
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <Skeleton
-                    className={cn(
-                      "h-4 max-w-full",
-                      ROW_PRIMARY_WIDTHS[index % ROW_PRIMARY_WIDTHS.length],
-                    )}
-                  />
-                  <Skeleton
-                    className={cn(
-                      "h-3 max-w-full",
-                      ROW_SECONDARY_WIDTHS[index % ROW_SECONDARY_WIDTHS.length],
-                    )}
-                  />
-                </div>
-                <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
-              </div>
-            ))}
-          </div>
+          <SkeletonRows
+            className="rounded-xl border border-border-subtle bg-card px-4 py-1"
+            rows={rows}
+          />
         </>
       ) : null}
     </div>
@@ -151,30 +169,12 @@ function BlockLoading({
       {visible ? (
         <>
           <span className="sr-only">{label}</span>
-          <div aria-hidden="true" className="divide-y divide-border-subtle">
-            {Array.from({ length: rows }, (_, index) => (
-              <div
-                className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1"
-                key={index}
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Skeleton
-                    className={cn(
-                      "h-4 max-w-full",
-                      ROW_PRIMARY_WIDTHS[index % ROW_PRIMARY_WIDTHS.length],
-                    )}
-                  />
-                  <Skeleton
-                    className={cn(
-                      "h-3 max-w-full",
-                      ROW_SECONDARY_WIDTHS[index % ROW_SECONDARY_WIDTHS.length],
-                    )}
-                  />
-                </div>
-                <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
-              </div>
-            ))}
-          </div>
+          <SkeletonRows
+            badgeWidth="w-14"
+            rowClassName="py-3 first:pt-1 last:pb-1"
+            rows={rows}
+            textGap="gap-1.5"
+          />
         </>
       ) : null}
     </div>
