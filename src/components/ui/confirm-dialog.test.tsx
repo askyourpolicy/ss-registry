@@ -143,4 +143,61 @@ describe("ConfirmDialog", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("supports an optional secondary action with pending state and disabled handling", async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferred();
+    const onConfirm = vi.fn();
+    const onSecondary = vi.fn(() => deferred.promise);
+
+    const { rerender } = render(
+      <ConfirmDialog
+        confirmLabel="Try first"
+        defaultOpen
+        onConfirm={onConfirm}
+        secondaryAction={{
+          disabled: true,
+          label: "Publish anyway",
+          onClick: onSecondary,
+          pendingLabel: "Publishing…",
+        }}
+        title="Publish draft?"
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Publish anyway" }));
+    expect(onSecondary).not.toHaveBeenCalled();
+
+    rerender(
+      <ConfirmDialog
+        confirmLabel="Try first"
+        defaultOpen
+        onConfirm={onConfirm}
+        secondaryAction={{
+          label: "Publish anyway",
+          onClick: onSecondary,
+          pendingLabel: "Publishing…",
+        }}
+        title="Publish draft?"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Publish anyway" }));
+
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Publishing…" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Try first" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+
+    deferred.resolve();
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+  });
 });
