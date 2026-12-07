@@ -25,7 +25,7 @@ import {
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { BrandLockup, StitchMark } from "@/components/ui/stitch-brand";
-import { TableBody } from "@/components/ui/table";
+import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 
 describe("catalog component semantics", () => {
   it("renders a valid empty table row with one horizontal scroll container", () => {
@@ -51,6 +51,43 @@ describe("catalog component semantics", () => {
     expect(screen.getByRole("cell")).toHaveAttribute("colspan", "4");
     expect(screen.getByText("No results")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-slot='table-container']")).toHaveLength(1);
+  });
+
+  it("tints alternate body rows only when the table is striped", () => {
+    const rows = (
+      <TableBody>
+        <TableRow>
+          <TableCell>One</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>Two</TableCell>
+        </TableRow>
+      </TableBody>
+    );
+    const { rerender } = render(<DataTableCardTable>{rows}</DataTableCardTable>);
+
+    const table = screen.getByRole("table");
+    expect(table).not.toHaveAttribute("data-striped");
+    expect(table.className).not.toContain("nth-child(even)");
+
+    rerender(<DataTableCardTable striped>{rows}</DataTableCardTable>);
+    expect(table).toHaveAttribute("data-striped", "");
+    expect(table).toHaveClass("[&_:where(tbody>tr:nth-child(even))]:bg-muted/50");
+  });
+
+  it("marks the empty row, so a striped table gives it no hover", () => {
+    render(
+      <DataTableCardTable striped>
+        <TableBody>
+          <DataTableCardEmptyRow colSpan={2}>Nothing here</DataTableCardEmptyRow>
+        </TableBody>
+      </DataTableCardTable>,
+    );
+
+    expect(screen.getByRole("row")).toHaveAttribute("data-empty-row", "");
+    expect(screen.getByRole("table").className).toContain(
+      "[&_tbody>tr:not([data-empty-row]):hover]:bg-muted",
+    );
   });
 
   it("composes table headings and controls inside the table surface", () => {
