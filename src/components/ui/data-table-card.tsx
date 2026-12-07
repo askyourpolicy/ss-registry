@@ -88,12 +88,22 @@ function DataTableCardContent({ className, ...props }: React.ComponentProps<"div
   );
 }
 
-function DataTableCardTable({ className, ...props }: React.ComponentProps<typeof Table>) {
+type DataTableCardTableProps = React.ComponentProps<typeof Table> & {
+  /** Tints every other body row, so a long list keeps a line for the eye to follow. */
+  striped?: boolean;
+};
+
+function DataTableCardTable({ className, striped = false, ...props }: DataTableCardTableProps) {
   return (
     <Table
       data-component="data-table-card-table"
+      data-striped={striped ? "" : undefined}
       className={cn(
         "min-w-full [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4",
+        // `:where()` keeps the tint weaker than a row's own selected and expanded backgrounds; the
+        // hover is darker than the tint, so it shows on a tinted row too.
+        striped &&
+          "[&_:where(tbody>tr:nth-child(even))]:bg-muted/50 [&_tbody>tr:not([data-empty-row]):hover]:bg-muted",
         className,
       )}
       {...props}
@@ -128,7 +138,7 @@ function DataTableCardEmptyRow({
   ...props
 }: DataTableCardEmptyRowProps) {
   return (
-    <TableRow className={cn("hover:bg-transparent", className)} {...props}>
+    <TableRow className={cn("hover:bg-transparent", className)} data-empty-row="" {...props}>
       <TableCell className={cn("h-40 p-0 whitespace-normal", cellClassName)} colSpan={colSpan}>
         {children}
       </TableCell>
@@ -188,4 +198,5 @@ export {
   DataTableCardToolbar,
   type DataTableCardEmptyRowProps,
   type DataTableCardLoadingStateProps,
+  type DataTableCardTableProps,
 };
