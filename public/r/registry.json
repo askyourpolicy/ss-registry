@@ -597,7 +597,7 @@
       "name": "metric-card",
       "type": "registry:ui",
       "title": "Metric Card",
-      "description": "Flexible metric card with tone, delta, icon, and loading treatments.",
+      "description": "Flexible metric card with tone, delta, icon, loading treatments, and optional whole-card link.",
       "registryDependencies": [
         "askyourpolicy/ss-registry/stitch-base",
         "askyourpolicy/ss-registry/card",

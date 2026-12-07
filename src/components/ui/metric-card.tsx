@@ -1,4 +1,6 @@
-import type { ComponentProps, ReactNode } from "react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,15 +11,35 @@ type MetricCardTone = "default" | "positive" | "warning" | "destructive" | "info
 type MetricCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   delta?: ReactNode;
   description?: ReactNode;
+  /** Makes the whole card a plain link. Pass `render` instead to use a router's link. */
+  href?: string;
   icon?: ReactNode;
   label: ReactNode;
   loading?: boolean;
+  /** Makes the whole card a link rendered by this element, for example `<Link to="/cases" />`. */
+  render?: useRender.RenderProp;
   tone?: MetricCardTone;
   value: ReactNode;
+  /**
+   * "foot" puts the number at the foot of the card, so a row whose labels wrap to different
+   * lengths shares one baseline. Leave it at "top" where only some cards of a row have a
+   * description, or their numbers part.
+   */
+  valuePosition?: "top" | "foot";
 };
 
 /** A metric's number: the display face, for a number shown outside a MetricCard too. */
 const metricValueClass = "font-heading text-2xl leading-none font-medium tabular-nums";
+
+/** The number's link on a linked card: it stretches over the whole card, so all of it is the link. */
+const stretchedLink = "outline-none after:absolute after:inset-0 after:rounded-xl";
+
+/**
+ * A linked card responds as a linked catalog card does: it lifts and its ring takes the brand
+ * colour. The card draws its link's focus ring, which its own overflow would clip on the link.
+ */
+const linkedCard =
+  "relative transition-all hover:-translate-y-0.5 hover:ring-primary/40 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50";
 
 const toneClasses: Record<
   MetricCardTone,
@@ -44,7 +66,7 @@ const toneClasses: Record<
     icon: "bg-status-warning-muted text-status-warning-muted-foreground",
   },
   destructive: {
-    dot: "bg-destructive",
+    dot: "bg-status-error",
     delta: "bg-destructive/10 text-destructive",
     icon: "bg-destructive/10 text-destructive",
   },
@@ -59,26 +81,48 @@ function MetricCard({
   className,
   delta,
   description,
+  href,
   icon,
   label,
   loading = false,
+  render,
   tone = "default",
   value,
+  valuePosition = "top",
   ...props
 }: MetricCardProps) {
   const styles = toneClasses[tone];
+  const foot = valuePosition === "foot";
+  const linked = Boolean(href || render);
+  const labelId = useId();
+  const linkId = useId();
+  // The link holds only the number, so it can stretch over the card without taking the label's
+  // and description's text into its name; it is named by the label and the number instead.
+  const valueLink = useRender({
+    defaultTagName: "a",
+    props: mergeProps<"a">(
+      {
+        "aria-labelledby": `${labelId} ${linkId}`,
+        className: stretchedLink,
+        href,
+        id: linkId,
+      },
+      { children: value },
+    ),
+    render,
+  });
 
   return (
     <Card
       aria-busy={loading || undefined}
-      className={className}
+      className={cn(linked && linkedCard, className)}
       data-component="metric-card"
       data-tone={tone}
       {...props}
     >
-      <CardHeader className="gap-2">
+      <CardHeader className={cn("gap-2", foot && "flex flex-1 flex-col items-stretch")}>
         <div className="flex min-w-0 items-start justify-between gap-3">
-          <CardDescription className="min-w-0 text-balance">
+          <CardDescription className="min-w-0 text-balance" id={labelId}>
             {/* A status is a dot and its words: a tone marks the label, never colours the number. */}
             {styles.dot ? (
               <span
@@ -106,8 +150,14 @@ function MetricCard({
         {/* The header is a grid, so a row that only appears once the data lands takes the whole page
             below it down with it. Both slots stay mounted while loading and their skeletons are
             measured in line heights, which is the one unit that tracks whatever type the slot holds. */}
-        <CardTitle className={metricValueClass}>
-          {loading ? <Skeleton aria-hidden="true" className="h-[1lh] w-28 max-w-full" /> : value}
+        <CardTitle className={cn(metricValueClass, foot && "mt-auto")}>
+          {loading ? (
+            <Skeleton aria-hidden="true" className="h-[1lh] w-28 max-w-full" />
+          ) : linked ? (
+            valueLink
+          ) : (
+            value
+          )}
         </CardTitle>
         {delta != null || description != null ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs leading-snug">
