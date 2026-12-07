@@ -138,6 +138,7 @@
   --accent-foreground: var(--ss-ink);
   --destructive: var(--ss-error);
   --destructive-foreground: var(--ss-on-error);
+  --status-error: var(--ss-error);
   --status-success: var(--ss-status-success);
   --status-success-muted: var(--ss-status-success-muted);
   --status-success-muted-foreground: var(--ss-status-success-muted-foreground);
@@ -193,6 +194,8 @@
   --accent-foreground: var(--ss-inverse-ink);
   --destructive: var(--ss-error-container);
   --destructive-foreground: var(--ss-on-error-container);
+  /* A status dot needs a red that reads as red on a dark surface; the error container is pink. */
+  --status-error: #f2685c;
   --status-success: #8bdcad;
   --status-success-muted: #193d2b;
   --status-success-muted-foreground: #a7e5bf;
@@ -247,6 +250,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-status-error: var(--status-error);
   --color-status-success: var(--status-success);
   --color-status-success-muted: var(--status-success-muted);
   --color-status-success-muted-foreground: var(--status-success-muted-foreground);
