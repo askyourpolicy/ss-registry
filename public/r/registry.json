@@ -970,8 +970,11 @@
       "name": "table",
       "type": "registry:ui",
       "title": "Table",
-      "description": "Stitch table primitive.",
-      "registryDependencies": ["askyourpolicy/ss-registry/stitch-base"],
+      "description": "Stitch table primitive, with a heading that sorts its column.",
+      "registryDependencies": [
+        "askyourpolicy/ss-registry/stitch-base",
+        "askyourpolicy/ss-registry/button"
+      ],
       "files": [
         {
           "path": "src/components/ui/table.tsx",

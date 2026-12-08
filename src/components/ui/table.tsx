@@ -1,7 +1,9 @@
 "use client";
 
+import { CaretDownIcon, CaretUpDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
@@ -76,6 +78,60 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   );
 }
 
+type TableSortDirection = "asc" | "desc";
+
+type TableSortHeadProps = Omit<React.ComponentProps<"th">, "children" | "aria-sort"> & {
+  /** The column's order now, or null when the table is sorted by another column. */
+  direction: TableSortDirection | null;
+  /** Called on a click or on Enter or Space; the caller picks the next order. */
+  onSort: () => void;
+  /** Right for a column of numbers: the caret sits before the label, so the label lines up with
+   *  the numbers under it. */
+  align?: "left" | "right";
+  children: React.ReactNode;
+};
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
+
+/**
+ * A heading that sorts its column: the label is a button, and the heading says its order to a
+ * screen reader with `aria-sort`. The caret shows the order, or both ways faintly when the column
+ * is not the one the table is sorted by.
+ */
+function TableSortHead({
+  direction,
+  onSort,
+  align = "left",
+  className,
+  children,
+  ...props
+}: TableSortHeadProps) {
+  const Caret =
+    direction === "asc" ? CaretUpIcon : direction === "desc" ? CaretDownIcon : CaretUpDownIcon;
+  return (
+    <TableHead
+      aria-sort={direction ? ARIA_SORT[direction] : "none"}
+      className={cn(align === "right" && "text-right", className)}
+      {...props}
+    >
+      <Button
+        className={cn(
+          "h-7 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground data-[sorted=true]:text-foreground",
+          align === "right" ? "-mr-2 flex-row-reverse" : "-ml-2",
+        )}
+        data-sorted={direction !== null}
+        onClick={onSort}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        {children}
+        <Caret aria-hidden="true" className={cn(direction === null && "opacity-50")} />
+      </Button>
+    </TableHead>
+  );
+}
+
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
@@ -96,4 +152,15 @@ function TableCaption({ className, ...props }: React.ComponentProps<"caption">) 
   );
 }
 
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableSortHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+  type TableSortDirection,
+};
