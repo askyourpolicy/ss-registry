@@ -6,15 +6,45 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const markerVariants = cva(
-  "group/marker relative flex min-h-4 w-full items-center gap-2 text-left text-sm text-muted-foreground [&_svg:not([class*='size-'])]:size-4 [a]:underline [a]:underline-offset-3 [a]:hover:text-foreground",
+  "group/marker relative flex min-h-4 w-full items-center gap-2 text-left text-sm [&_svg:not([class*='size-'])]:size-4 [a]:underline [a]:underline-offset-3 [a]:hover:text-foreground",
   {
     variants: {
       variant: {
         default: "",
         separator:
-          "before:mr-1 before:h-px before:min-w-0 before:flex-1 before:bg-border-subtle after:ml-1 after:h-px after:min-w-0 after:flex-1 after:bg-border-subtle",
-        border: "border-b border-border-subtle pb-2",
+          "before:mr-1 before:h-px before:min-w-0 before:flex-1 after:ml-1 after:h-px after:min-w-0 after:flex-1",
+        border: "border-b pb-2",
       },
+      tone: {
+        default: "text-muted-foreground",
+        accent: "text-xs font-semibold text-primary",
+      },
+    },
+    compoundVariants: [
+      {
+        variant: "separator",
+        tone: "default",
+        className: "before:bg-border-subtle after:bg-border-subtle",
+      },
+      {
+        variant: "separator",
+        tone: "accent",
+        className: "before:bg-primary after:bg-primary",
+      },
+      {
+        variant: "border",
+        tone: "default",
+        className: "border-border-subtle",
+      },
+      {
+        variant: "border",
+        tone: "accent",
+        className: "border-primary",
+      },
+    ],
+    defaultVariants: {
+      variant: "default",
+      tone: "default",
     },
   },
 );
@@ -22,6 +52,7 @@ const markerVariants = cva(
 function Marker({
   className,
   variant = "default",
+  tone = "default",
   render,
   ...props
 }: useRender.ComponentProps<"div"> & VariantProps<typeof markerVariants>) {
@@ -29,7 +60,7 @@ function Marker({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        className: cn(markerVariants({ variant, className })),
+        className: cn(markerVariants({ variant, tone, className })),
       },
       props,
     ),
@@ -37,6 +68,7 @@ function Marker({
     state: {
       slot: "marker",
       variant,
+      tone,
     },
   });
 }
