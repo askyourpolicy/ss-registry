@@ -58,9 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(initialAuthState);
   const mounted = useRef(false);
   const mfaRequest = useRef<Promise<string | null> | null>(null);
-  // Set from the moment a sign-up code is checked until the password is saved, so the new session
-  // does not move the user on before then.
-  const pendingSignUp = useRef<{ email: string; verified: boolean } | null>(null);
+  // The address being confirmed, set until its password is saved, so the new session does not move
+  // the user on before then.
+  const pendingSignUp = useRef<string | null>(null);
   const principal = useRef<string | null | undefined>(undefined);
   const requestSequence = useRef(0);
   const stateRef = useRef<AuthState>(initialAuthState);
@@ -287,17 +287,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const confirmSignUp = useCallback(
     async ({ code, email, password }: ConfirmSignUpInput) => {
+      // A code works once, so a retry after a failed password save must not check it again.
+      let verified = pendingSignUp.current === email;
       try {
         const { auth } = getSupabaseClient();
-        // A code works once, so a retry after a failed password save must not check it again.
-        if (!pendingSignUp.current?.verified || pendingSignUp.current.email !== email) {
-          pendingSignUp.current = { email, verified: false };
+        if (!verified) {
+          pendingSignUp.current = email;
           const { error } = await auth.verifyOtp({ email, token: code, type: "signup" });
-          if (error) {
-            pendingSignUp.current = null;
-            return describeAuthError(error.message);
-          }
-          pendingSignUp.current = { email, verified: true };
+          if (error) return describeAuthError(error.message);
+          verified = true;
         }
 
         // Supabase keeps the password of the first sign-up for an address, which may not have come
@@ -306,15 +304,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error && error.code !== "same_password") {
           return `Your email is confirmed, but your password could not be saved. ${describeAuthError(error.message)}`;
         }
-        pendingSignUp.current = null;
 
         const nextState = await reloadVerifiedSession(++requestSequence.current);
+        pendingSignUp.current = null;
         return nextState.status === "error"
           ? (nextState.error?.message ?? "Sign up failed.")
           : null;
       } catch (error) {
-        if (!pendingSignUp.current?.verified) pendingSignUp.current = null;
         return toError(error, "Sign up failed.").message;
+      } finally {
+        if (!verified) pendingSignUp.current = null;
       }
     },
     [reloadVerifiedSession],

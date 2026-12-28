@@ -29,29 +29,26 @@ const session = { user: { email: "new@example.com", id: "user-new" } } as Sessio
 
 beforeEach(() => {
   vi.resetAllMocks();
-  // The authenticator code input needs these, and jsdom has neither.
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      disconnect() {}
-      observe() {}
-      unobserve() {}
-    },
-  );
-  document.elementFromPoint ??= () => null;
   auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
   auth.mfa.enroll.mockResolvedValue({
     data: { id: "totp-new", totp: { qr_code: "data:image/svg+xml,qr", secret: "SECRET123" } },
     error: null,
   });
-  auth.mfa.listFactors.mockResolvedValue({ data: { all: [], totp: [] }, error: null });
+  // Not instant, like the real request, so queued auth events run while it is pending.
+  auth.mfa.listFactors.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return { data: { all: [], totp: [] }, error: null };
+  });
   auth.onAuthStateChange.mockImplementation((callback: AuthCallback) => {
     auth.callback = callback;
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   });
   auth.resend.mockResolvedValue({ error: null });
   auth.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
-  auth.updateUser.mockResolvedValue({ error: null });
+  auth.updateUser.mockImplementation(() => {
+    auth.callback?.("USER_UPDATED", session);
+    return Promise.resolve({ error: null });
+  });
   auth.verifyOtp.mockImplementation(() => {
     auth.getSession.mockResolvedValue({ data: { session }, error: null });
     auth.callback?.("SIGNED_IN", session);
@@ -93,6 +90,8 @@ it("checks the code, sets the password, then sets up the authenticator", async (
     type: "signup",
   });
   expect(auth.updateUser).toHaveBeenCalledWith({ password: "password123" });
+  // Once for the new session and once by the setup form.
+  expect(auth.mfa.listFactors).toHaveBeenCalledTimes(2);
 });
 
 it("stays on the code step when the code is wrong", async () => {
