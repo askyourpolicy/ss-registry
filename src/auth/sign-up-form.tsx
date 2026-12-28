@@ -4,7 +4,6 @@ import { type FormEvent, useState } from "react";
 
 import { AuthError } from "@/auth/auth-error";
 import { useAuth } from "@/auth/auth-provider";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +12,7 @@ const minimumPasswordLength = 8;
 
 export function SignUpForm() {
   const auth = useAuth();
-  const [confirmationEmail, setConfirmationEmail] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -46,7 +45,7 @@ export function SignUpForm() {
         password,
       });
       if (outcome.status === "error") setError(outcome.message);
-      if (outcome.status === "confirmation-required") setConfirmationEmail(trimmedEmail);
+      if (outcome.status === "confirmation-required") setConfirming(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign up failed.");
     } finally {
@@ -54,17 +53,13 @@ export function SignUpForm() {
     }
   }
 
-  if (confirmationEmail) {
+  if (confirming) {
     return (
-      <div className="pt-1">
-        <Alert>
-          <AlertTitle>Confirm your email</AlertTitle>
-          <AlertDescription>
-            We sent a confirmation link to {confirmationEmail}. Open it, then sign in to set up your
-            authenticator.
-          </AlertDescription>
-        </Alert>
-      </div>
+      <SignUpCodeForm
+        email={email.trim()}
+        onBack={() => setConfirming(false)}
+        password={password}
+      />
     );
   }
 
@@ -122,6 +117,79 @@ export function SignUpForm() {
       <Button className="w-full" disabled={submitting} type="submit">
         {submitting ? "Creating account…" : "Create account"}
       </Button>
+    </form>
+  );
+}
+
+function SignUpCodeForm({
+  email,
+  onBack,
+  password,
+}: {
+  email: string;
+  onBack: () => void;
+  password: string;
+}) {
+  const auth = useAuth();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    const message = await auth.confirmSignUp({ code: code.trim(), email, password });
+    if (message) setError(message);
+    setSubmitting(false);
+  }
+
+  async function resend() {
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    const message = await auth.resendSignUpCode(email);
+    if (message) setError(message);
+    else setNotice("We sent a new code.");
+    setSubmitting(false);
+  }
+
+  return (
+    <form className="space-y-4 pt-1" onSubmit={submit}>
+      <p className="text-sm text-muted-foreground">
+        Enter the code we emailed to {email}. If no code arrives, you may already have an account.
+      </p>
+      <div className="space-y-1.5">
+        <Label htmlFor="sign-up-code">Code</Label>
+        <Input
+          autoComplete="one-time-code"
+          autoFocus
+          id="sign-up-code"
+          inputMode="numeric"
+          onChange={(event) => setCode(event.target.value)}
+          required
+          value={code}
+        />
+      </div>
+      {error ? <AuthError message={error} /> : null}
+      {notice ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <Button className="w-full" disabled={submitting || !code.trim()} type="submit">
+        {submitting ? "Please wait…" : "Verify and create account"}
+      </Button>
+      <div className="flex justify-between">
+        <Button disabled={submitting} onClick={onBack} type="button" variant="ghost">
+          Back
+        </Button>
+        <Button disabled={submitting} onClick={() => void resend()} type="button" variant="ghost">
+          Resend code
+        </Button>
+      </div>
     </form>
   );
 }

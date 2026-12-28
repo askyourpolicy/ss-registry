@@ -17,6 +17,7 @@ import {
   type AuthState,
   type AuthStatus,
   challengeAndVerifyTotp,
+  type ConfirmSignUpInput,
   createAuthErrorState,
   describeAuthError,
   initialAuthState,
@@ -28,11 +29,13 @@ import {
 import { getSupabaseClient } from "@/lib/supabase";
 
 type AuthContextValue = {
+  confirmSignUp: (input: ConfirmSignUpInput) => Promise<string | null>;
   confirmTotpEnrollment: (factorId: string, code: string) => Promise<string | null>;
   error: Error | null;
   loading: boolean;
   mfaRequired: boolean;
   mfaSetupRequired: boolean;
+  resendSignUpCode: (email: string) => Promise<string | null>;
   retry: () => Promise<void>;
   session: Session | null;
   signIn: (email: string, password: string) => Promise<string | null>;
@@ -55,6 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(initialAuthState);
   const mounted = useRef(false);
   const mfaRequest = useRef<Promise<string | null> | null>(null);
+  // Set from the moment a sign-up code is checked until the password is saved, so the new session
+  // does not move the user on before then.
+  const pendingSignUp = useRef<{ email: string; verified: boolean } | null>(null);
   const principal = useRef<string | null | undefined>(undefined);
   const requestSequence = useRef(0);
   const stateRef = useRef<AuthState>(initialAuthState);
@@ -138,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: { subscription },
       } = getSupabaseClient().auth.onAuthStateChange((event, nextSession) => {
         globalThis.setTimeout(() => {
-          if (!mounted.current) return;
+          if (!mounted.current || pendingSignUp.current) return;
           const current = stateRef.current;
           const isSamePrincipalRefresh =
             nextSession !== null &&
@@ -164,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
+      pendingSignUp.current = null;
       const requestId = ++requestSequence.current;
       commit(requestId, {
         error: null,
@@ -278,6 +285,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [inspectSession],
   );
 
+  const confirmSignUp = useCallback(
+    async ({ code, email, password }: ConfirmSignUpInput) => {
+      try {
+        const { auth } = getSupabaseClient();
+        // A code works once, so a retry after a failed password save must not check it again.
+        if (!pendingSignUp.current?.verified || pendingSignUp.current.email !== email) {
+          pendingSignUp.current = { email, verified: false };
+          const { error } = await auth.verifyOtp({ email, token: code, type: "signup" });
+          if (error) {
+            pendingSignUp.current = null;
+            return describeAuthError(error.message);
+          }
+          pendingSignUp.current = { email, verified: true };
+        }
+
+        // Supabase keeps the password of the first sign-up for an address, which may not have come
+        // from its owner. The person who has the code sets their own.
+        const { error } = await auth.updateUser({ password });
+        if (error && error.code !== "same_password") {
+          return `Your email is confirmed, but your password could not be saved. ${describeAuthError(error.message)}`;
+        }
+        pendingSignUp.current = null;
+
+        const nextState = await reloadVerifiedSession(++requestSequence.current);
+        return nextState.status === "error"
+          ? (nextState.error?.message ?? "Sign up failed.")
+          : null;
+      } catch (error) {
+        if (!pendingSignUp.current?.verified) pendingSignUp.current = null;
+        return toError(error, "Sign up failed.").message;
+      }
+    },
+    [reloadVerifiedSession],
+  );
+
+  const resendSignUpCode = useCallback(async (email: string) => {
+    try {
+      const { error } = await getSupabaseClient().auth.resend({ email, type: "signup" });
+      return error ? describeAuthError(error.message) : null;
+    } catch (error) {
+      return toError(error, "The code could not be sent.").message;
+    }
+  }, []);
+
   // Enrollment verification keeps the caller's state so a rejected code does not discard the
   // in-progress QR code, which Supabase cannot reissue for the same factor.
   const confirmTotpEnrollment = useCallback(
@@ -343,11 +394,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
+      confirmSignUp,
       confirmTotpEnrollment,
       error: state.error,
       loading: state.status === "loading",
       mfaRequired: state.status === "mfa-required",
       mfaSetupRequired: state.status === "mfa-setup-required",
+      resendSignUpCode,
       retry: refreshSession,
       session: state.session,
       signIn,
@@ -357,7 +410,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: state.session?.user ?? null,
       verifyMfa,
     }),
-    [confirmTotpEnrollment, refreshSession, signIn, signOut, signUp, state, verifyMfa],
+    [
+      confirmSignUp,
+      confirmTotpEnrollment,
+      refreshSession,
+      resendSignUpCode,
+      signIn,
+      signOut,
+      signUp,
+      state,
+      verifyMfa,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

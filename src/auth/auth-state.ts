@@ -29,6 +29,12 @@ export type SignUpOutcome =
   | { message: null; status: "signed-up" }
   | { message: string; status: "error" };
 
+export type ConfirmSignUpInput = {
+  code: string;
+  email: string;
+  password: string;
+};
+
 export type TotpEnrollment = {
   factorId: string;
   qrCode: string;
